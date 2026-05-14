@@ -1,0 +1,437 @@
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Set Automatize | Gerador de Recibos Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        
+        :root {
+            --primary: #2563eb;
+            --secondary: #64748b;
+            --accent: #0f172a;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+
+        /* Estilos de Impressão */
+        @media print {
+            .no-print { display: none !important; }
+            body { background-color: white !important; padding: 0 !important; margin: 0 !important; }
+            .print-container {
+                width: 210mm !important;
+                height: 297mm !important;
+                padding: 10mm !important;
+                display: flex !important;
+                flex-direction: column !important;
+                gap: 8mm !important;
+                box-shadow: none !important;
+                margin: 0 !important;
+            }
+            .receipt-card {
+                height: 132mm !important;
+                border: 2px solid #000 !important;
+                page-break-inside: avoid;
+                margin: 0 !important;
+                box-shadow: none !important;
+            }
+            @page { size: A4; margin: 0; }
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .a4-preview {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
+        }
+
+        .receipt-card {
+            border: 2px solid #0f172a;
+            padding: 2rem;
+            position: relative;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        input, textarea { transition: all 0.2s ease; }
+        input:focus, textarea:focus {
+            border-color: var(--primary) !important;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1) !important;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        
+        .history-item:hover .delete-btn { opacity: 1; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- BARRA LATERAL (PAINEL DE CONTROLE) -->
+    <aside class="no-print w-full lg:w-[480px] h-screen glass-panel flex flex-col shadow-2xl z-20">
+        <div class="p-6 border-b border-slate-200 bg-slate-900 text-white flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-blue-500 rounded-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 256 256"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V88H40V56Zm0,144H40V104H216v96Z"></path></svg>
+                </div>
+                <div>
+                    <h1 class="text-md font-extrabold tracking-tight">Set Automatize</h1>
+                    <p class="text-[10px] text-slate-400 font-medium uppercase tracking-widest leading-none">Logística Inteligente</p>
+                </div>
+            </div>
+            <div class="text-[9px] font-bold px-2 py-1 bg-blue-500/20 rounded-full text-blue-400 uppercase tracking-tighter italic">
+                Modo Local Ativo
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
+            
+            <!-- FORMULÁRIO DO RECIBO 1 -->
+            <section class="space-y-4">
+                <div class="flex items-center gap-2 text-blue-600">
+                    <span class="text-[10px] font-black px-2 py-1 bg-blue-100 rounded-md">01</span>
+                    <h2 class="text-xs font-black uppercase tracking-wider text-slate-800">Recibo Principal</h2>
+                </div>
+                
+                <div class="grid grid-cols-1 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-black text-slate-400 uppercase ml-1">Comprador</label>
+                        <input type="text" id="in-comp-1" class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium" value="MAXIMO SABOR">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-black text-slate-400 uppercase ml-1">Vendedor / Emitente</label>
+                        <input type="text" id="in-vend-1" class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm" value="C T DE SOUZA">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-black text-slate-400 uppercase ml-1">Valor R$</label>
+                            <input type="number" id="in-val-1" class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold" value="110.00" step="0.01">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-black text-slate-400 uppercase ml-1">Data</label>
+                            <input type="date" id="in-data-1" class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-black text-slate-400 uppercase ml-1">Referente a</label>
+                        <textarea id="in-desc-1" class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm" rows="2">BANANA DA TERRA</textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TOGGLE PARA RECIBO 2 -->
+            <section class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2 text-slate-400" id="header-2">
+                        <span class="text-[10px] font-black px-2 py-1 bg-slate-100 rounded-md">02</span>
+                        <h2 class="text-xs font-black uppercase tracking-wider">Recibo Extra (Opcional)</h2>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer scale-90">
+                        <input type="checkbox" id="check-2" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+
+                <div id="form-2" class="hidden space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
+                    <button onclick="copyFromOne()" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-black uppercase rounded-lg border-2 border-dashed border-slate-300 transition-all">Clonar dados do Recibo 01</button>
+                    <div class="grid grid-cols-1 gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="space-y-1"><label class="text-[10px] font-bold text-slate-400 uppercase">Comprador 02</label><input type="text" id="in-comp-2" class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                        <div class="space-y-1"><label class="text-[10px] font-bold text-slate-400 uppercase">Vendedor 02</label><input type="text" id="in-vend-2" class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-1"><label class="text-[10px] font-bold text-slate-400 uppercase">Valor R$</label><input type="number" id="in-val-2" class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold" step="0.01"></div>
+                            <div class="space-y-1"><label class="text-[10px] font-bold text-slate-400 uppercase">Data 02</label><input type="date" id="in-data-2" class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm"></div>
+                        </div>
+                        <div class="space-y-1"><label class="text-[10px] font-bold text-slate-400 uppercase">Descrição 02</label><textarea id="in-desc-2" class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm" rows="2"></textarea></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HISTÓRICO LOCAL -->
+            <section class="space-y-4 pt-4 border-t border-slate-100">
+                <div class="flex items-center gap-2 text-slate-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M200,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H56V48H200V208ZM184,96a8,8,0,0,1-8,8H80a8,8,0,0,1,0-16h96A8,8,0,0,1,184,96Zm0,32a8,8,0,0,1-8,8H80a8,8,0,0,1,0-16h96A8,8,0,0,1,184,128Zm0,32a8,8,0,0,1-8,8H80a8,8,0,0,1,0-16h96A8,8,0,0,1,184,160Z"></path></svg>
+                    <h2 class="text-xs font-black uppercase tracking-wider">Últimos Recibos (Nesta Máquina)</h2>
+                </div>
+                <div id="history-list" class="space-y-2 max-h-60 overflow-y-auto custom-scrollbar pr-1">
+                    <!-- Dinâmico -->
+                </div>
+            </section>
+        </div>
+
+        <!-- RODAPÉ -->
+        <div class="p-6 bg-white border-t border-slate-200">
+            <button onclick="saveAndPrint()" class="w-full bg-slate-900 hover:bg-black text-white font-black py-4 rounded-2xl shadow-xl flex items-center justify-center gap-3 transition-all active:scale-95 group mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 group-hover:rotate-12 transition-transform" fill="currentColor" viewBox="0 0 256 256"><path d="M224,96V184a8,8,0,0,1-8,8H192v32a8,8,0,0,1-8,8H72a8,8,0,0,1-8-8V192H40a8,8,0,0,1-8-8V96a40,40,0,0,1,40-40h12V40a8,8,0,0,1,8-8h72a8,8,0,0,1,8,8V56h12A40,40,0,0,1,224,96ZM80,48V56h96V48ZM176,192H80v32h96Zm32-96a24,24,0,0,0-24-24H72A24,24,0,0,0,48,96v80H64V168a8,8,0,0,1,8-8h112a8,8,0,0,1,8,8v8h16Zm-28,36a12,12,0,1,1,12-12A12,12,0,0,1,180,132Z"></path></svg>
+                SALVAR E IMPRIMIR
+            </button>
+            <div class="text-center">
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">Desenvolvido por: <span class="text-blue-500 italic">Cristiano Mariano</span></p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ÁREA DE PRÉ-VISUALIZAÇÃO (A4) -->
+    <main class="flex-1 bg-slate-200/50 p-4 lg:p-12 overflow-y-auto flex justify-center items-start scroll-smooth custom-scrollbar">
+        <div class="a4-preview print-container">
+            
+            <!-- RECIBO 01 -->
+            <div class="receipt-card mb-4" id="box-1">
+                <div class="flex justify-between items-start border-b-4 border-slate-900 pb-6">
+                    <div>
+                        <h2 class="text-5xl font-black text-slate-900 tracking-tighter leading-none">RECIBO</h2>
+                        <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-[0.3em] mt-2 italic">Comprovante de Pagamento Comercial</p>
+                    </div>
+                    <div class="bg-slate-50 border-2 border-slate-900 p-4 rounded-xl flex flex-col items-end">
+                        <span class="text-[9px] font-black text-slate-400 uppercase">VALOR TOTAL</span>
+                        <span class="text-3xl font-black text-blue-600" id="out-val-box-1">R$ 110,00</span>
+                    </div>
+                </div>
+
+                <div class="my-10 text-xl text-slate-800 leading-relaxed">
+                    Recebi(emos) de <span id="out-comp-1" class="font-extrabold border-b-2 border-slate-200 px-1 uppercase text-slate-950">MAXIMO SABOR</span>, 
+                    a importância de <span id="out-extenso-1" class="italic font-semibold text-blue-800">cento e dez reais</span> 
+                    (<span id="out-val-txt-1" class="font-black">R$ 110,00</span>), 
+                    referente a <span id="out-desc-1" class="font-extrabold border-b-2 border-slate-200 px-1 uppercase text-slate-900">BANANA DA TERRA</span>.
+                </div>
+
+                <div class="grid grid-cols-2 gap-12 items-end">
+                    <div>
+                        <p class="text-[9px] font-black uppercase text-slate-300 mb-1">Local e Data de Emissão</p>
+                        <p class="text-xl font-bold text-slate-900" id="out-data-1">Porto Velho, 13 de Maio de 2026</p>
+                    </div>
+                    <div class="text-center flex flex-col items-center">
+                        <div class="w-full border-t-2 border-slate-900 pt-3">
+                            <p class="text-xl font-black uppercase text-slate-900" id="out-vend-1">C T DE SOUZA</p>
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Assinatura do Emitente</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="absolute bottom-2 left-1/2 -translate-x-1/2 opacity-10 text-[8px] font-bold uppercase tracking-tighter text-slate-500 whitespace-nowrap">
+                    Gerado por Set Automatize - Desenvolvedor Cristiano Mariano
+                </div>
+            </div>
+
+            <!-- RECIBO 02 (Opcional) -->
+            <div class="receipt-card hidden" id="box-2">
+                <div class="flex justify-between items-start border-b-4 border-slate-900 pb-6">
+                    <div>
+                        <h2 class="text-5xl font-black text-slate-900 tracking-tighter leading-none">RECIBO</h2>
+                        <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-[0.3em] mt-2 italic">Comprovante de Pagamento Comercial</p>
+                    </div>
+                    <div class="bg-slate-50 border-2 border-slate-900 p-4 rounded-xl flex flex-col items-end">
+                        <span class="text-[9px] font-black text-slate-400 uppercase">VALOR TOTAL</span>
+                        <span class="text-3xl font-black text-blue-600" id="out-val-box-2">R$ 0,00</span>
+                    </div>
+                </div>
+
+                <div class="my-10 text-xl text-slate-800 leading-relaxed">
+                    Recebi(emos) de <span id="out-comp-2" class="font-extrabold border-b-2 border-slate-200 px-1 uppercase text-slate-950">---</span>, 
+                    a importância de <span id="out-extenso-2" class="italic font-semibold text-blue-800">---</span> 
+                    (<span id="out-val-txt-2" class="font-black">R$ 0,00</span>), 
+                    referente a <span id="out-desc-2" class="font-extrabold border-b-2 border-slate-200 px-1 uppercase text-slate-900">---</span>.
+                </div>
+
+                <div class="grid grid-cols-2 gap-12 items-end">
+                    <div>
+                        <p class="text-[9px] font-black uppercase text-slate-300 mb-1">Local e Data de Emissão</p>
+                        <p class="text-xl font-bold text-slate-900" id="out-data-2">Porto Velho, 13 de Maio de 2026</p>
+                    </div>
+                    <div class="text-center flex flex-col items-center">
+                        <div class="w-full border-t-2 border-slate-900 pt-3">
+                            <p class="text-xl font-black uppercase text-slate-900" id="out-vend-2">---</p>
+                            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Assinatura do Emitente</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="absolute bottom-2 left-1/2 -translate-x-1/2 opacity-10 text-[8px] font-bold uppercase tracking-tighter text-slate-500 whitespace-nowrap">
+                    Gerado por Set Automatize - Desenvolvedor Cristiano Mariano
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // --- FUNÇÃO PARA VALOR POR EXTENSO ---
+        function numeroParaExtenso(valor) {
+            if (!valor || valor == 0) return "zero reais";
+            let unidades = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"];
+            let dezenaEspecial = ["dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+            let dezenas = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+            let centenas = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+
+            function converterParte(num) {
+                let n = parseInt(num);
+                if (n === 0) return "";
+                if (n === 100) return "cem";
+                let res = "";
+                let c = Math.floor(n / 100), d = Math.floor((n % 100) / 10), u = n % 10;
+                if (c > 0) res += centenas[c];
+                if (d === 1) res += (res ? " e " : "") + dezenaEspecial[u];
+                else {
+                    if (d > 1) res += (res ? " e " : "") + dezenas[d];
+                    if (u > 0) res += (res || d > 1 ? " e " : "") + unidades[u];
+                }
+                return res;
+            }
+
+            let partes = parseFloat(valor).toFixed(2).split(".");
+            let inteiro = parseInt(partes[0]), centavos = parseInt(partes[1]);
+            let texto = "";
+
+            if (inteiro > 0) {
+                if (inteiro >= 1000) {
+                    let milhar = Math.floor(inteiro / 1000), resto = inteiro % 1000;
+                    texto += (milhar === 1 ? "" : converterParte(milhar)) + " mil";
+                    if (resto > 0) texto += (resto < 100 || resto % 100 === 0 ? " e " : " ") + converterParte(resto);
+                } else texto += converterParte(inteiro);
+                texto += inteiro === 1 ? " real" : " reais";
+            }
+            if (centavos > 0) {
+                if (texto) texto += " e ";
+                texto += converterParte(centavos) + (centavos === 1 ? " centavo" : " centavos");
+            }
+            return texto;
+        }
+
+        // --- REFERÊNCIAS ---
+        const inputs = {
+            v1: { comp: document.getElementById('in-comp-1'), vend: document.getElementById('in-vend-1'), val: document.getElementById('in-val-1'), desc: document.getElementById('in-desc-1'), dt: document.getElementById('in-data-1') },
+            v2: { comp: document.getElementById('in-comp-2'), vend: document.getElementById('in-vend-2'), val: document.getElementById('in-val-2'), desc: document.getElementById('in-desc-2'), dt: document.getElementById('in-data-2') },
+            check2: document.getElementById('check-2')
+        };
+
+        const update = () => {
+            // Recibo 1
+            const val1 = inputs.v1.val.value;
+            const b1 = parseFloat(val1 || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            document.getElementById('out-comp-1').innerText = inputs.v1.comp.value || "---";
+            document.getElementById('out-vend-1').innerText = inputs.v1.vend.value || "---";
+            document.getElementById('out-val-box-1').innerText = b1;
+            document.getElementById('out-val-txt-1').innerText = b1;
+            document.getElementById('out-extenso-1').innerText = numeroParaExtenso(val1);
+            document.getElementById('out-desc-1').innerText = inputs.v1.desc.value || "---";
+            const d1 = new Date(inputs.v1.dt.value + "T12:00:00");
+            document.getElementById('out-data-1').innerText = `Porto Velho, ${d1.toLocaleDateString('pt-BR', {day:'numeric', month:'long', year:'numeric'})}`;
+
+            // Recibo 2
+            const val2 = inputs.v2.val.value;
+            const b2 = parseFloat(val2 || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            document.getElementById('out-comp-2').innerText = inputs.v2.comp.value || "---";
+            document.getElementById('out-vend-2').innerText = inputs.v2.vend.value || "---";
+            document.getElementById('out-val-box-2').innerText = b2;
+            document.getElementById('out-val-txt-2').innerText = b2;
+            document.getElementById('out-extenso-2').innerText = numeroParaExtenso(val2);
+            document.getElementById('out-desc-2').innerText = inputs.v2.desc.value || "---";
+            const d2 = new Date(inputs.v2.dt.value + "T12:00:00");
+            document.getElementById('out-data-2').innerText = `Porto Velho, ${d2.toLocaleDateString('pt-BR', {day:'numeric', month:'long', year:'numeric'})}`;
+        };
+
+        // --- LÓGICA DE HISTÓRICO (LOCALSTORAGE) ---
+        let history = JSON.parse(localStorage.getItem('receipt_history')) || [];
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            list.innerHTML = "";
+            if (history.length === 0) {
+                list.innerHTML = `<p class="text-[10px] text-slate-400 italic">Nenhum recibo salvo.</p>`;
+                return;
+            }
+            history.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = "history-item group bg-white border border-slate-200 p-3 rounded-xl flex justify-between items-center cursor-pointer hover:border-blue-500 transition-all shadow-sm";
+                div.onclick = () => loadItem(index);
+                div.innerHTML = `
+                    <div class="flex-1 overflow-hidden">
+                        <p class="text-[10px] font-black text-slate-800 uppercase truncate">${item.r1.comp}</p>
+                        <p class="text-[9px] text-blue-500 font-bold">R$ ${parseFloat(item.r1.val).toFixed(2)} • ${item.saveDate}</p>
+                    </div>
+                    <button onclick="deleteItem(${index}, event)" class="delete-btn opacity-0 text-red-300 hover:text-red-500 p-2 transition-all">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192V208ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"></path></svg>
+                    </button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function saveAndPrint() {
+            const item = {
+                saveDate: new Date().toLocaleDateString('pt-BR'),
+                r1: { comp: inputs.v1.comp.value, vend: inputs.v1.vend.value, val: inputs.v1.val.value, desc: inputs.v1.desc.value, dt: inputs.v1.dt.value },
+                r2: { active: inputs.check2.checked, comp: inputs.v2.comp.value, vend: inputs.v2.vend.value, val: inputs.v2.val.value, desc: inputs.v2.desc.value, dt: inputs.v2.dt.value }
+            };
+            history.unshift(item); // Adiciona no início
+            if(history.length > 50) history.pop(); // Limite de 50 itens
+            localStorage.setItem('receipt_history', JSON.stringify(history));
+            renderHistory();
+            window.print();
+        }
+
+        function loadItem(index) {
+            const item = history[index];
+            inputs.v1.comp.value = item.r1.comp;
+            inputs.v1.vend.value = item.r1.vend;
+            inputs.v1.val.value = item.r1.val;
+            inputs.v1.desc.value = item.r1.desc;
+            inputs.v1.dt.value = item.r1.dt;
+            inputs.check2.checked = item.r2.active;
+            if (item.r2.active) {
+                inputs.v2.comp.value = item.r2.comp;
+                inputs.v2.vend.value = item.r2.vend;
+                inputs.v2.val.value = item.r2.val;
+                inputs.v2.desc.value = item.r2.desc;
+                inputs.v2.dt.value = item.r2.dt;
+            }
+            inputs.check2.dispatchEvent(new Event('change'));
+            update();
+        }
+
+        function deleteItem(index, e) {
+            e.stopPropagation();
+            history.splice(index, 1);
+            localStorage.setItem('receipt_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function copyFromOne() {
+            inputs.v2.comp.value = inputs.v1.comp.value;
+            inputs.v2.vend.value = inputs.v1.vend.value;
+            inputs.v2.val.value = inputs.v1.val.value;
+            inputs.v2.desc.value = inputs.v1.desc.value;
+            inputs.v2.dt.value = inputs.v1.dt.value;
+            update();
+        }
+
+        // --- LISTENERS ---
+        document.getElementById('check-2').addEventListener('change', (e) => {
+            document.getElementById('form-2').classList.toggle('hidden', !e.target.checked);
+            document.getElementById('box-2').classList.toggle('hidden', !e.target.checked);
+            document.getElementById('header-2').classList.toggle('text-blue-600', e.target.checked);
+            document.getElementById('header-2').classList.toggle('text-slate-400', !e.target.checked);
+        });
+
+        [...document.querySelectorAll('input, textarea')].forEach(el => el.addEventListener('input', update));
+
+        // --- INICIALIZAÇÃO ---
+        window.onload = () => {
+            inputs.v1.dt.value = new Date().toISOString().split('T')[0];
+            inputs.v2.dt.value = new Date().toISOString().split('T')[0];
+            renderHistory();
+            update();
+        };
+    </script>
+</body>
+</html>
